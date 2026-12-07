@@ -364,4 +364,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void
+    protected void onDestroy() {
+        super.onDestroy();
+        if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
+        handler.removeCallbacksAndMessages(null);
+        cancelTimer();
+        if (discAnimator != null) discAnimator.cancel();
+        if (glowAnimator != null) glowAnimator.cancel();
+    }
+}
