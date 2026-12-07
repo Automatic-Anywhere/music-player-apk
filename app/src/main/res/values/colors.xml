@@ -9,6 +9,7 @@
     <color name="accent_light">#B388FF</color>
     <color name="accent_pink">#FF4081</color>
     <color name="green_added">#4CAF50</color>
+    <color name="gold_playing">#FFD700</color> <!-- Màu vàng cho bài đang phát -->
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#9E9EB8</color>
     <color name="divider">#1F1F33</color>
