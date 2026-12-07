@@ -13,7 +13,6 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.AppCompat.NoActionBar">
         
-        <!-- Thêm android:screenOrientation="portrait" để khoá dọc -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
