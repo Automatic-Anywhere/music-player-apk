@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 public class SongAllAdapter extends BaseAdapter {
@@ -43,7 +44,7 @@ public class SongAllAdapter extends BaseAdapter {
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
         if (convertView == null) {
-            convertView = LayoutInflater.from(ctx).inflate(R.layout.song_all_item, parent, false);
+            convertView = LayoutInflater.from(ctx).inflate(R.layout.song_item, parent, false);
         }
         LinearLayout itemRoot = convertView.findViewById(R.id.itemRoot);
         TextView tvCheck = convertView.findViewById(R.id.tvCheck);
@@ -58,7 +59,7 @@ public class SongAllAdapter extends BaseAdapter {
         if (added) {
             itemRoot.setBackgroundResource(R.drawable.song_item_added_bg);
             tvTitle.setTextColor(ctx.getResources().getColor(R.color.green_added));
-            tvSub.setText("✓ Đã thêm vào danh sách phát");
+            tvSub.setText("✓ Đã thêm • " + formatTime(s.duration));
             tvSub.setTextColor(ctx.getResources().getColor(R.color.green_added));
             tvCheck.setText("✓");
             btnAdd.setEnabled(false);
@@ -66,7 +67,7 @@ public class SongAllAdapter extends BaseAdapter {
         } else {
             itemRoot.setBackgroundResource(R.drawable.song_item_bg);
             tvTitle.setTextColor(ctx.getResources().getColor(R.color.text_primary));
-            tvSub.setText("Nhạc trong máy");
+            tvSub.setText(formatTime(s.duration));
             tvSub.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
             tvCheck.setText("");
             btnAdd.setEnabled(true);
@@ -77,5 +78,11 @@ public class SongAllAdapter extends BaseAdapter {
             if (!added) listener.onAdd(position);
         });
         return convertView;
+    }
+
+    private String formatTime(long ms) {
+        if (ms <= 0) return "Nhạc trong máy";
+        int sec = (int) (ms / 1000);
+        return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
     }
 }
