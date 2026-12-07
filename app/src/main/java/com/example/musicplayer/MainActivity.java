@@ -532,4 +532,26 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivity
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            String name = uri.getLastPathSegment();
+            SongAdapter.Song s = new SongAdapter.Song(name, uri, 0);
+            playlist.add(s);
+            playlistAdapter.notifyDataSetChanged();
+            updatePlaylistHeader();
+            refreshAllSongsAddedState();
+            saveData();
+            if (musicService != null) musicService.play(playlist, playlist.size() - 1);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (isBound) unbindService(connection);
+        handler.removeCallbacksAndMessages(null);
+        stopTimer();
+    }
+}
