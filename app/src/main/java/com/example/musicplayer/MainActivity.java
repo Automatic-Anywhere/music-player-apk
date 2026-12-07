@@ -412,4 +412,68 @@ public class MainActivity extends AppCompatActivity {
             updateSeekBar();
 
             mediaPlayer.setOnCompletionListener(mp -> playNextAuto());
-        } catch (
+        } catch (Exception e) {
+            Toast.makeText(this, "Lỗi phát: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void updateSeekBar() {
+        if (mediaPlayer != null && !isUserSeeking) {
+            seekBar.setProgress(mediaPlayer.getCurrentPosition());
+            tvCurrent.setText(formatTime(mediaPlayer.getCurrentPosition()));
+        }
+        handler.postDelayed(this::updateSeekBar, 500);
+    }
+
+    private String formatTime(int ms) {
+        int sec = ms / 1000;
+        return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
+    }
+
+    private boolean hasPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED;
+        } else {
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+    }
+
+    private void askPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.READ_MEDIA_AUDIO}, PERM_REQ);
+        } else {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, PERM_REQ);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            String name = uri.getLastPathSegment();
+            SongAdapter.Song s = new SongAdapter.Song(name, uri);
+            playlist.add(s);
+            playlistAdapter.notifyDataSetChanged();
+            updatePlaylistHeader();
+            refreshAllSongsAddedState();
+            playingIndex = playlist.size() - 1;
+            playlistAdapter.setPlayingIndex(playingIndex);
+            playUri(uri, name);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
+        handler.removeCallbacksAndMessages(null);
+        cancelTimer();
+        stopAnimations();
+    }
+}
