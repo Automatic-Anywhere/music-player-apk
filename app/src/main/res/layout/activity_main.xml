@@ -140,7 +140,7 @@
             android:textSize="12sp"/>
     </LinearLayout>
 
-    <!-- NÚT CHÍNH -->
+    <!-- HÀNG NÚT CHÍNH (ĐÃ THÊM NÚT PREV / NEXT) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -150,68 +150,101 @@
 
         <Button
             android:id="@+id/btnRandom"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:background="@drawable/btn_square_secondary"
             android:text="🔀"
-            android:textSize="18sp"
+            android:textSize="16sp"
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:elevation="4dp"/>
 
         <Button
-            android:id="@+id/btnStop"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_marginStart="12dp"
+            android:id="@+id/btnPrev"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="10dp"
             android:background="@drawable/btn_square_secondary"
-            android:text="⏹"
-            android:textSize="22sp"
+            android:text="⏮"
+            android:textSize="18sp"
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:elevation="4dp"/>
 
         <Button
             android:id="@+id/btnPlay"
-            android:layout_width="80dp"
-            android:layout_height="80dp"
-            android:layout_marginHorizontal="16dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginHorizontal="12dp"
             android:background="@drawable/btn_square_play"
             android:text="▶"
             android:textColor="@color/text_primary"
-            android:textSize="32sp"
+            android:textSize="28sp"
             android:stateListAnimator="@null"
             android:elevation="8dp"/>
 
         <Button
-            android:id="@+id/btnTimer"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_marginEnd="12dp"
+            android:id="@+id/btnNext"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:background="@drawable/btn_square_secondary"
-            android:text="⏰"
-            android:textSize="22sp"
+            android:text="⏭"
+            android:textSize="18sp"
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:elevation="4dp"/>
 
         <Button
             android:id="@+id/btnLoop"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="10dp"
             android:background="@drawable/btn_square_secondary"
             android:text="🔁"
-            android:textSize="18sp"
+            android:textSize="16sp"
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:elevation="4dp"/>
     </LinearLayout>
 
-    <!-- NÚT PHỤ -->
+    <!-- HÀNG NÚT PHỤ (STOP / TIMER) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnStop"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="10dp"
+            android:background="@drawable/btn_outline"
+            android:text="⏹ Dừng"
+            android:textAllCaps="false"
+            android:textColor="@color/accent_light"
+            android:textSize="13sp"/>
+
+        <Button
+            android:id="@+id/btnTimer"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="10dp"
+            android:background="@drawable/btn_outline"
+            android:text="⏰ Hẹn giờ"
+            android:textAllCaps="false"
+            android:textColor="@color/accent_light"
+            android:textSize="13sp"/>
+    </LinearLayout>
+
+    <!-- HÀNG NÚT PHỤ 2 (CHỌN FILE / QUÉT) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         android:gravity="center"
         android:orientation="horizontal">
 
@@ -220,7 +253,7 @@
             android:layout_width="0dp"
             android:layout_height="44dp"
             android:layout_weight="1"
-            android:layout_marginHorizontal="12dp"
+            android:layout_marginHorizontal="10dp"
             android:background="@drawable/btn_outline"
             android:text="📁 Chọn file"
             android:textAllCaps="false"
@@ -232,7 +265,7 @@
             android:layout_width="0dp"
             android:layout_height="44dp"
             android:layout_weight="1"
-            android:layout_marginHorizontal="12dp"
+            android:layout_marginHorizontal="10dp"
             android:background="@drawable/btn_outline"
             android:text="🔍 Quét nhạc"
             android:textAllCaps="false"
@@ -249,6 +282,7 @@
         android:orientation="horizontal"
         android:paddingHorizontal="4dp">
 
+        <!-- CỘT TRÁI -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -282,6 +316,7 @@
             android:layout_marginVertical="10dp"
             android:background="@color/divider"/>
 
+        <!-- CỘT PHẢI -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
