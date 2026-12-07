@@ -46,6 +46,7 @@ public class MusicService extends Service {
     private AudioFocusRequest focusRequest;
     private MediaSessionCompat mediaSession;
     private NotificationReceiver notificationReceiver;
+    private boolean resumeOnFocusGain = false; // Cờ đánh dấu có nên tự resume khi lấy lại focus không
 
     private static final String CHANNEL_ID = "MusicChannel";
     private static final int NOTI_ID = 1;
@@ -63,7 +64,6 @@ public class MusicService extends Service {
         createNotificationChannel();
         initMediaSession();
         
-        // Đăng ký Receiver nhận nút bấm từ Notification
         notificationReceiver = new NotificationReceiver();
         IntentFilter filter = new IntentFilter();
         filter.addAction("PREV");
@@ -97,7 +97,9 @@ public class MusicService extends Service {
 
     private void playCurrent() {
         if (playingIndex < 0 || playingIndex >= playlist.size()) return;
-        if (!requestAudioFocus()) return;
+        
+        // Đảm bảo lấy được quyền Audio Focus trước khi phát
+        if (!requestAudioFocus(false)) return;
 
         if (mediaPlayer != null) {
             mediaPlayer.release();
@@ -137,7 +139,8 @@ public class MusicService extends Service {
 
     public void resume() {
         if (mediaPlayer != null && !mediaPlayer.isPlaying()) {
-            if (requestAudioFocus()) {
+            // Nếu lấy lại được Audio Focus thì phát
+            if (requestAudioFocus(true)) {
                 mediaPlayer.start();
                 if (callback != null) callback.onPlaybackStateChanged(true, getCurrentTitle());
                 updateNotification(getCurrentTitle(), true);
@@ -203,8 +206,8 @@ public class MusicService extends Service {
     public void setRandomEnabled(boolean b) { isRandom = b; }
     public boolean isRandomEnabled() { return isRandom; }
 
-    // === AUDIO FOCUS (Tạm dừng khi có app khác phát) ===
-    private boolean requestAudioFocus() {
+    // === AUDIO FOCUS (ĐÃ SỬA LẠI LOGIC CHẶT CHẼ) ===
+    private boolean requestAudioFocus(boolean isResume) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                     .setAudioAttributes(new AudioAttributes.Builder()
@@ -212,16 +215,28 @@ public class MusicService extends Service {
                             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     .setOnAudioFocusChangeListener(focusChange -> {
                         if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                            pause();
+                            // Tạm dừng khi có app khác chiếm quyền (cuộc gọi, video...)
+                            if (isPlaying()) {
+                                pause();
+                                resumeOnFocusGain = true; // Đánh dấu để tự phát lại khi app kia nhả quyền
+                            }
                         } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
-                            resume();
+                            // Khi lấy lại được quyền
+                            if (resumeOnFocusGain) {
+                                resume();
+                                resumeOnFocusGain = false;
+                            }
                         } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+                            // Mất quyền vĩnh viễn -> Dừng hẳn
                             pause();
+                            resumeOnFocusGain = false;
                         }
                     }).build();
-            return audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            int result = audioManager.requestAudioFocus(focusRequest);
+            return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         } else {
-            return audioManager.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            int result = audioManager.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+            return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         }
     }
 
@@ -259,7 +274,6 @@ public class MusicService extends Service {
                 .addAction(android.R.drawable.ic_media_next, "Next", nextIntent)
                 .setStyle(new MediaStyle().setMediaSession(mediaSession.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
 
-        // Progress Bar
         if (mediaPlayer != null) {
             int pos = mediaPlayer.getCurrentPosition();
             int dur = mediaPlayer.getDuration();
