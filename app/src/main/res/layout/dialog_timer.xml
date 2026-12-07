@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_gradient"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="⏰ Hẹn giờ tắt nhạc"
+        android:textColor="@color/text_primary"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:layout_marginBottom="16dp"/>
+
+    <!-- HÀNG 1 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginBottom="12dp">
+
+        <Button
+            android:id="@+id/btn5"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/btn_square_secondary"
+            android:text="5 phút"
+            android:textColor="@color/text_primary"
+            android:textAllCaps="false"/>
+        <Button
+            android:id="@+id/btn10"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/btn_square_secondary"
+            android:text="10 phút"
+            android:textColor="@color/text_primary"
+            android:textAllCaps="false"/>
+    </LinearLayout>
+
+    <!-- HÀNG 2 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginBottom="12dp">
+
+        <Button
+            android:id="@+id/btn15"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/btn_square_secondary"
+            android:text="15 phút"
+            android:textColor="@color/text_primary"
+            android:textAllCaps="false"/>
+        <Button
+            android:id="@+id/btn30"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/btn_square_secondary"
+            android:text="30 phút"
+            android:textColor="@color/text_primary"
+            android:textAllCaps="false"/>
+    </LinearLayout>
+
+    <!-- NHẬP THỦ CÔNG -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="16dp">
+
+        <EditText
+            android:id="@+id/edtCustomTime"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_square_secondary"
+            android:paddingHorizontal="16dp"
+            android:hint="Nhập số phút..."
+            android:textColorHint="@color/text_secondary"
+            android:textColor="@color/text_primary"
+            android:inputType="number"
+            android:layout_marginEnd="8dp"/>
+
+        <Button
+            android:id="@+id/btnCustomStart"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp"
+            android:background="@drawable/btn_square_play"
+            android:text="Bắt đầu"
+            android:textColor="@color/text_primary"
+            android:textAllCaps="false"/>
+    </LinearLayout>
+
+    <!-- HUỶ HẸN GIỜ -->
+    <Button
+        android:id="@+id/btnCancelTimer"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:background="@drawable/btn_outline"
+        android:text="Huỷ hẹn giờ"
+        android:textColor="@color/accent_pink"
+        android:textAllCaps="false"/>
+
+</LinearLayout>
