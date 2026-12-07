@@ -42,7 +42,7 @@
             android:layout_height="wrap_content"
             android:textColor="@color/text_secondary"
             android:textSize="10sp"
-            android:text="Trong danh sách"/>
+            android:text="0:00"/>
     </LinearLayout>
 
     <Button
