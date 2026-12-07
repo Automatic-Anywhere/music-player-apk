@@ -26,20 +26,17 @@ import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Locale;
-import java.util.Random;
 import java.util.Set;
 
 public class MainActivity extends AppCompatActivity implements MusicService.Callback {
@@ -55,7 +52,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
     private ImageView ivDisc;
     private View discGlow, discContainer;
     private ListView lvAllSongs, lvPlaylist;
-    private Button btnPlay, btnTimer, btnLoop, btnRandom;
+    private Button btnPlay, btnTimer, btnLoop, btnRandom, btnPrev, btnNext;
 
     private Handler handler = new Handler();
     private boolean isUserSeeking = false;
@@ -74,11 +71,17 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
             musicService = binder.getService();
             musicService.setCallback(MainActivity.this);
             isBound = true;
+            
+            // Khôi phục trạng thái Loop/Random đã lưu
+            SharedPreferences prefs = getSharedPreferences("MusicApp", MODE_PRIVATE);
+            musicService.setLoopEnabled(prefs.getBoolean("loop", false));
+            musicService.setRandomEnabled(prefs.getBoolean("random", false));
+            updateLoopRandomState();
+
             if (musicService.isPlaying()) {
                 onPlaybackStateChanged(true, musicService.getCurrentTitle());
                 startAnimations();
             }
-            updateLoopRandomState();
         }
         @Override
         public void onServiceDisconnected(ComponentName name) { isBound = false; }
@@ -96,6 +99,8 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         btnTimer = findViewById(R.id.btnTimer);
         btnLoop = findViewById(R.id.btnLoop);
         btnRandom = findViewById(R.id.btnRandom);
+        btnPrev = findViewById(R.id.btnPrev);
+        btnNext = findViewById(R.id.btnNext);
         seekBar = findViewById(R.id.seekBar);
         tvStatus = findViewById(R.id.tvStatus);
         tvSubStatus = findViewById(R.id.tvSubStatus);
@@ -110,9 +115,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         lvAllSongs = findViewById(R.id.lvAllSongs);
         lvPlaylist = findViewById(R.id.lvPlaylist);
 
-        // --- LOAD DỮ LIỆU ĐÃ LƯU ---
-        loadData();
-
+        // --- KHỞI TẠO ADAPTER TRƯỚC KHI LOAD ---
         allAdapter = new SongAllAdapter(this, allSongs, position -> {
             SongAdapter.Song s = allSongs.get(position);
             for (SongAdapter.Song p : playlist) {
@@ -122,7 +125,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
             playlistAdapter.notifyDataSetChanged();
             updatePlaylistHeader();
             refreshAllSongsAddedState();
-            saveData(); // Lưu ngay khi thêm
+            saveData();
         });
         lvAllSongs.setAdapter(allAdapter);
 
@@ -134,9 +137,18 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
                 musicService.stop();
             }
             refreshAllSongsAddedState();
-            saveData(); // Lưu ngay khi xoá
+            saveData();
         });
         lvPlaylist.setAdapter(playlistAdapter);
+
+        // --- LOAD DỮ LIỆU ĐÃ LƯU (SAU KHI CÓ ADAPTER) ---
+        loadData();
+        
+        // Cập nhật giao diện sau khi load
+        updatePlaylistHeader();
+        refreshAllSongsAddedState();
+        allAdapter.notifyDataSetChanged();
+        playlistAdapter.notifyDataSetChanged();
 
         lvPlaylist.setOnItemClickListener((parent, view, position, id) -> {
             if (musicService != null) musicService.play(playlist, position);
@@ -166,6 +178,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         askPermissions();
         checkNotificationPermission();
 
+        // --- NÚT BẤM ---
         btnPick.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.setType("audio/*");
@@ -188,6 +201,20 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
             }
         });
 
+        // NÚT CHUYỂN BÀI TIẾP
+        btnNext.setOnClickListener(v -> {
+            if (musicService != null && !playlist.isEmpty()) {
+                musicService.next();
+            }
+        });
+
+        // NÚT LÙI BÀI
+        btnPrev.setOnClickListener(v -> {
+            if (musicService != null && !playlist.isEmpty()) {
+                musicService.prev();
+            }
+        });
+
         btnStop.setOnClickListener(v -> {
             if (musicService != null) musicService.stop();
         });
@@ -196,14 +223,18 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
 
         btnLoop.setOnClickListener(v -> {
             if (musicService != null) {
-                musicService.setLoopEnabled(!musicService.isLoopEnabled());
+                boolean newVal = !musicService.isLoopEnabled();
+                musicService.setLoopEnabled(newVal);
+                saveLoopRandomState();
                 updateLoopRandomState();
             }
         });
 
         btnRandom.setOnClickListener(v -> {
             if (musicService != null) {
-                musicService.setRandomEnabled(!musicService.isRandomEnabled());
+                boolean newVal = !musicService.isRandomEnabled();
+                musicService.setRandomEnabled(newVal);
+                saveLoopRandomState();
                 updateLoopRandomState();
             }
         });
@@ -223,40 +254,36 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
     }
 
-    // === LƯU TRỮ & TẢI DỮ LIỆU ===
+    // === LƯU / TẢI DANH SÁCH ===
     private void saveData() {
         SharedPreferences prefs = getSharedPreferences("MusicApp", MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
-
-        JSONArray jsonAll = new JSONArray();
-        for (SongAdapter.Song s : allSongs) {
-            JSONObject obj = new JSONObject();
-            try {
+        try {
+            JSONArray jsonAll = new JSONArray();
+            for (SongAdapter.Song s : allSongs) {
+                JSONObject obj = new JSONObject();
                 obj.put("title", s.title);
                 obj.put("uri", s.uri.toString());
                 obj.put("duration", s.duration);
                 jsonAll.put(obj);
-            } catch (JSONException e) { e.printStackTrace(); }
-        }
-        editor.putString("all_songs", jsonAll.toString());
+            }
+            editor.putString("all_songs", jsonAll.toString());
 
-        JSONArray jsonPlaylist = new JSONArray();
-        for (SongAdapter.Song s : playlist) {
-            JSONObject obj = new JSONObject();
-            try {
+            JSONArray jsonPlaylist = new JSONArray();
+            for (SongAdapter.Song s : playlist) {
+                JSONObject obj = new JSONObject();
                 obj.put("title", s.title);
                 obj.put("uri", s.uri.toString());
                 obj.put("duration", s.duration);
                 jsonPlaylist.put(obj);
-            } catch (JSONException e) { e.printStackTrace(); }
-        }
-        editor.putString("playlist", jsonPlaylist.toString());
+            }
+            editor.putString("playlist", jsonPlaylist.toString());
+        } catch (Exception e) { e.printStackTrace(); }
         editor.apply();
     }
 
     private void loadData() {
         SharedPreferences prefs = getSharedPreferences("MusicApp", MODE_PRIVATE);
-        
         try {
             String allJson = prefs.getString("all_songs", "[]");
             JSONArray jsonAll = new JSONArray(allJson);
@@ -284,6 +311,15 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
                 ));
             }
         } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    private void saveLoopRandomState() {
+        if (musicService == null) return;
+        SharedPreferences prefs = getSharedPreferences("MusicApp", MODE_PRIVATE);
+        prefs.edit()
+            .putBoolean("loop", musicService.isLoopEnabled())
+            .putBoolean("random", musicService.isRandomEnabled())
+            .apply();
     }
 
     private void updateLoopRandomState() {
@@ -368,7 +404,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
     }
 
-    // === GIAO DIỆN HẸN GIỜ MỚI ===
+    // === HẸN GIỜ ===
     private void showCustomTimerDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         View view = getLayoutInflater().inflate(R.layout.dialog_timer, null);
@@ -413,8 +449,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
             long millisLeft = timerEndTime - System.currentTimeMillis();
             if (millisLeft <= 0) {
                 tvTimerCountdown.setVisibility(View.GONE);
-                btnTimer.setBackgroundResource(R.drawable.btn_square_secondary);
-                btnTimer.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.text_primary));
+                btnTimer.setBackgroundResource(R.drawable.btn_outline);
                 if (musicService != null) musicService.pause();
                 return;
             }
@@ -436,8 +471,8 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
     private void stopTimer() {
         handler.removeCallbacks(timerTick);
         tvTimerCountdown.setVisibility(View.GONE);
-        btnTimer.setBackgroundResource(R.drawable.btn_square_secondary);
-        btnTimer.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        btnTimer.setBackgroundResource(R.drawable.btn_outline);
+        btnTimer.setTextColor(ContextCompat.getColor(this, R.color.accent_light));
     }
 
     // === QUÉT NHẠC ===
@@ -468,7 +503,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         allAdapter.notifyDataSetChanged();
         refreshAllSongsAddedState();
         updatePlaylistHeader();
-        saveData(); // Lưu sau khi quét
+        saveData();
     }
 
     private void checkNotificationPermission() {
@@ -497,26 +532,4 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null) {
-            Uri uri = data.getData();
-            if (uri == null) return;
-            String name = uri.getLastPathSegment();
-            SongAdapter.Song s = new SongAdapter.Song(name, uri, 0);
-            playlist.add(s);
-            playlistAdapter.notifyDataSetChanged();
-            updatePlaylistHeader();
-            refreshAllSongsAddedState();
-            saveData();
-            if (musicService != null) musicService.play(playlist, playlist.size() - 1);
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (isBound) unbindService(connection);
-        handler.removeCallbacksAndMessages(null);
-        stopTimer();
-    }
-}
+        super.onActivity
