@@ -55,17 +55,14 @@ public class MainActivity extends AppCompatActivity {
     private SongAllAdapter allAdapter;
     private PlaylistAdapter playlistAdapter;
 
-    // Trạng thái loop & random
     private boolean loopEnabled = false;
     private boolean randomEnabled = false;
 
-    // Animation
-    private ObjectAnimator discAnimator;      // xoay
-    private ObjectAnimator glowAnimator;      // glow nhấp nháy
-    private ObjectAnimator discScaleX;        // nổ ra nổ vào
-    private ObjectAnimator discScaleY;        // nổ ra nổ vào
+    private ObjectAnimator discAnimator;
+    private ObjectAnimator glowAnimator;
+    private ObjectAnimator discScaleX;
+    private ObjectAnimator discScaleY;
 
-    // Hẹn giờ
     private final Handler timerHandler = new Handler();
     private Runnable timerRunnable;
 
@@ -96,7 +93,6 @@ public class MainActivity extends AppCompatActivity {
         lvAllSongs = findViewById(R.id.lvAllSongs);
         lvPlaylist = findViewById(R.id.lvPlaylist);
 
-        // Adapter cột trái
         allAdapter = new SongAllAdapter(this, allSongs, position -> {
             SongAdapter.Song s = allSongs.get(position);
             for (SongAdapter.Song p : playlist) {
@@ -113,7 +109,6 @@ public class MainActivity extends AppCompatActivity {
         });
         lvAllSongs.setAdapter(allAdapter);
 
-        // Adapter cột phải
         playlistAdapter = new PlaylistAdapter(this, playlist, position -> {
             SongAdapter.Song removed = playlist.remove(position);
             playlistAdapter.notifyDataSetChanged();
@@ -136,33 +131,31 @@ public class MainActivity extends AppCompatActivity {
             playUri(playlist.get(position).uri, playlist.get(position).title);
         });
 
-        // ============ ANIMATION ============
-        // Xoay đĩa
+        // --- ANIMATION ---
         discAnimator = ObjectAnimator.ofFloat(ivDisc, "rotation", 0f, 360f);
         discAnimator.setDuration(10000);
         discAnimator.setRepeatCount(ValueAnimator.INFINITE);
         discAnimator.setInterpolator(new LinearInterpolator());
 
-        // Glow nhấp nháy
         glowAnimator = ObjectAnimator.ofFloat(discGlow, "alpha", 0.3f, 1f);
         glowAnimator.setDuration(1500);
         glowAnimator.setRepeatMode(ValueAnimator.REVERSE);
         glowAnimator.setRepeatCount(ValueAnimator.INFINITE);
 
-        // HIỆU ỨNG NỔ RA / NỔ VÀO (scale 1.0 -> 1.08 -> 1.0)
-        discScaleX = ObjectAnimator.ofFloat(discContainer, "scaleX", 1f, 1.08f);
-        discScaleX.setDuration(700);
+        // HIỆU ỨNG NỔ TO HƠN (1.0f -> 1.15f)
+        discScaleX = ObjectAnimator.ofFloat(discContainer, "scaleX", 1f, 1.15f);
+        discScaleX.setDuration(500);
         discScaleX.setRepeatMode(ValueAnimator.REVERSE);
         discScaleX.setRepeatCount(ValueAnimator.INFINITE);
 
-        discScaleY = ObjectAnimator.ofFloat(discContainer, "scaleY", 1f, 1.08f);
-        discScaleY.setDuration(700);
+        discScaleY = ObjectAnimator.ofFloat(discContainer, "scaleY", 1f, 1.15f);
+        discScaleY.setDuration(500);
         discScaleY.setRepeatMode(ValueAnimator.REVERSE);
         discScaleY.setRepeatCount(ValueAnimator.INFINITE);
 
         askPermissions();
 
-        // ============ NÚT ============
+        // --- SỰ KIỆN NÚT ---
         btnPick.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.setType("audio/*");
@@ -172,7 +165,6 @@ public class MainActivity extends AppCompatActivity {
 
         btnScan.setOnClickListener(v -> scanSongs());
 
-        // ▶/⏸ : nếu chưa có bài đang phát, tự phát bài đầu tiên trong playlist
         btnPlay.setOnClickListener(v -> {
             if (mediaPlayer == null) {
                 if (playlist.isEmpty()) {
@@ -193,29 +185,30 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnStop.setOnClickListener(v -> stopPlayback());
-
         btnTimer.setOnClickListener(v -> showTimerDialog());
 
-        // Nút LOOP
         btnLoop.setOnClickListener(v -> {
             loopEnabled = !loopEnabled;
             if (loopEnabled) {
-                btnLoop.setBackgroundResource(R.drawable.btn_loop_active);
+                btnLoop.setBackgroundResource(R.drawable.btn_modern_active);
+                btnLoop.setTextColor(ContextCompat.getColor(this, R.color.bg_dark));
                 Toast.makeText(this, "🔁 Bật vòng lặp", Toast.LENGTH_SHORT).show();
             } else {
-                btnLoop.setBackgroundResource(R.drawable.btn_secondary);
+                btnLoop.setBackgroundResource(R.drawable.btn_modern_secondary);
+                btnLoop.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
                 Toast.makeText(this, "🔁 Tắt vòng lặp", Toast.LENGTH_SHORT).show();
             }
         });
 
-        // Nút RANDOM
         btnRandom.setOnClickListener(v -> {
             randomEnabled = !randomEnabled;
             if (randomEnabled) {
-                btnRandom.setBackgroundResource(R.drawable.btn_loop_active);
+                btnRandom.setBackgroundResource(R.drawable.btn_modern_active);
+                btnRandom.setTextColor(ContextCompat.getColor(this, R.color.bg_dark));
                 Toast.makeText(this, "🔀 Bật phát ngẫu nhiên", Toast.LENGTH_SHORT).show();
             } else {
-                btnRandom.setBackgroundResource(R.drawable.btn_secondary);
+                btnRandom.setBackgroundResource(R.drawable.btn_modern_secondary);
+                btnRandom.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
                 Toast.makeText(this, "🔀 Tắt phát ngẫu nhiên", Toast.LENGTH_SHORT).show();
             }
         });
@@ -232,33 +225,27 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    // ============ AUTO NEXT ============
     private void playNextAuto() {
         if (playlist.isEmpty()) return;
-
         int nextIdx;
         if (randomEnabled) {
             nextIdx = random.nextInt(playlist.size());
         } else {
             nextIdx = playingIndex + 1;
             if (nextIdx >= playlist.size()) {
-                if (loopEnabled) {
-                    nextIdx = 0;
-                } else {
-                    // hết bài, dừng lại
+                if (loopEnabled) nextIdx = 0;
+                else {
                     stopPlayback();
                     tvSubStatus.setText("Hết danh sách phát");
                     return;
                 }
             }
         }
-
         playingIndex = nextIdx;
         playlistAdapter.setPlayingIndex(nextIdx);
         playUri(playlist.get(nextIdx).uri, playlist.get(nextIdx).title);
     }
 
-    // ============ ĐIỀU KHIỂN PHÁT ============
     private void pausePlayback() {
         if (mediaPlayer != null) mediaPlayer.pause();
         btnPlay.setText("▶");
@@ -334,7 +321,6 @@ public class MainActivity extends AppCompatActivity {
         playlistAdapter.setPlayingIndex(-1);
     }
 
-    // ===== HẸN GIỜ =====
     private void showTimerDialog() {
         final String[] options = {"5 phút", "10 phút", "15 phút", "30 phút", "60 phút", "Huỷ hẹn giờ"};
         new AlertDialog.Builder(this)
@@ -374,7 +360,6 @@ public class MainActivity extends AppCompatActivity {
         if (btnTimer != null) btnTimer.setText("⏰");
     }
 
-    // ===== QUÉT NHẠC =====
     private void scanSongs() {
         if (!hasPermission()) { askPermissions(); return; }
         allSongs.clear();
@@ -409,7 +394,6 @@ public class MainActivity extends AppCompatActivity {
         Toast.makeText(this, "Tìm thấy " + allSongs.size() + " bài", Toast.LENGTH_SHORT).show();
     }
 
-    // ===== PHÁT NHẠC =====
     private void playUri(Uri uri, String name) {
         if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
         try {
@@ -427,71 +411,5 @@ public class MainActivity extends AppCompatActivity {
             startAnimations();
             updateSeekBar();
 
-            // KHI HẾT BÀI → TỰ ĐỘNG CHUYỂN BÀI
             mediaPlayer.setOnCompletionListener(mp -> playNextAuto());
-        } catch (Exception e) {
-            Toast.makeText(this, "Lỗi phát: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void updateSeekBar() {
-        if (mediaPlayer != null && !isUserSeeking) {
-            seekBar.setProgress(mediaPlayer.getCurrentPosition());
-            tvCurrent.setText(formatTime(mediaPlayer.getCurrentPosition()));
-        }
-        handler.postDelayed(this::updateSeekBar, 500);
-    }
-
-    private String formatTime(int ms) {
-        int sec = ms / 1000;
-        return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
-    }
-
-    // ===== PERMISSIONS =====
-    private boolean hasPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO)
-                    == PackageManager.PERMISSION_GRANTED;
-        } else {
-            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                    == PackageManager.PERMISSION_GRANTED;
-        }
-    }
-
-    private void askPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.READ_MEDIA_AUDIO}, PERM_REQ);
-        } else {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, PERM_REQ);
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null) {
-            Uri uri = data.getData();
-            if (uri == null) return;
-            String name = uri.getLastPathSegment();
-            SongAdapter.Song s = new SongAdapter.Song(name, uri);
-            playlist.add(s);
-            playlistAdapter.notifyDataSetChanged();
-            updatePlaylistHeader();
-            refreshAllSongsAddedState();
-            playingIndex = playlist.size() - 1;
-            playlistAdapter.setPlayingIndex(playingIndex);
-            playUri(uri, name);
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
-        handler.removeCallbacksAndMessages(null);
-        cancelTimer();
-        stopAnimations();
-    }
-}
+        } catch (
