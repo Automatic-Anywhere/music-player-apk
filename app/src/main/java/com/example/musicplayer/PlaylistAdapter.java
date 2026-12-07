@@ -49,12 +49,18 @@ public class PlaylistAdapter extends BaseAdapter {
         SongAdapter.Song s = data.get(position);
         tvIndex.setText(String.valueOf(position + 1));
         tvTitle.setText(s.title);
+
         if (position == playingIndex) {
+            // BÀI ĐANG PHÁT -> MÀU VÀNG
+            tvTitle.setTextColor(ctx.getResources().getColor(R.color.gold_playing));
             tvSub.setText("🎵 Đang phát");
-            tvSub.setTextColor(ctx.getResources().getColor(R.color.accent_light));
+            tvSub.setTextColor(ctx.getResources().getColor(R.color.gold_playing));
+            tvIndex.setTextColor(ctx.getResources().getColor(R.color.gold_playing));
         } else {
+            tvTitle.setTextColor(ctx.getResources().getColor(R.color.text_primary));
             tvSub.setText("Trong danh sách");
             tvSub.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
+            tvIndex.setTextColor(ctx.getResources().getColor(R.color.accent_light));
         }
         btnRemove.setOnClickListener(v -> listener.onRemove(position));
         return convertView;
