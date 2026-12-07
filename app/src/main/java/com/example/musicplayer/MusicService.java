@@ -44,19 +44,15 @@ public class MusicService extends Service {
     private AudioManager audioManager;
     private MediaSessionCompat mediaSession;
     private NotificationReceiver notificationReceiver;
-
-    // Cờ đánh dấu: nhạc đang bị tạm dừng do Audio Focus (không phải do user)
     private boolean pausedByFocusLoss = false;
 
     private static final String CHANNEL_ID = "MusicChannel";
     private static final int NOTI_ID = 1;
 
-    // Listener Audio Focus — dùng đơn giản cho mọi API
     private final AudioManager.OnAudioFocusChangeListener focusListener = focusChange -> {
         switch (focusChange) {
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
-                // App khác chiếm quyền tạm thời → pause
                 if (mediaPlayer != null && mediaPlayer.isPlaying()) {
                     pausedByFocusLoss = true;
                     mediaPlayer.pause();
@@ -65,7 +61,6 @@ public class MusicService extends Service {
                 }
                 break;
             case AudioManager.AUDIOFOCUS_LOSS:
-                // Mất quyền vĩnh viễn → pause, KHÔNG tự resume
                 if (mediaPlayer != null && mediaPlayer.isPlaying()) {
                     mediaPlayer.pause();
                     if (callback != null) callback.onPlaybackStateChanged(false, getCurrentTitle());
@@ -74,7 +69,6 @@ public class MusicService extends Service {
                 pausedByFocusLoss = false;
                 break;
             case AudioManager.AUDIOFOCUS_GAIN:
-                // Lấy lại quyền → nếu trước đó bị pause do focus loss thì tự resume
                 if (pausedByFocusLoss && mediaPlayer != null && !mediaPlayer.isPlaying()) {
                     mediaPlayer.start();
                     if (callback != null) callback.onPlaybackStateChanged(true, getCurrentTitle());
@@ -132,11 +126,8 @@ public class MusicService extends Service {
 
     private void playCurrent() {
         if (playingIndex < 0 || playingIndex >= playlist.size()) return;
-
-        // Luôn xin quyền focus trước khi phát bài mới
         if (!requestAudioFocus()) return;
 
-        // Release player cũ hoàn toàn
         if (mediaPlayer != null) {
             try { mediaPlayer.reset(); } catch (Exception ignored) {}
             mediaPlayer.release();
@@ -178,17 +169,12 @@ public class MusicService extends Service {
 
     public void resume() {
         if (mediaPlayer == null) {
-            // Nếu chưa có player (bị stop), phát lại bài hiện tại
-            if (playingIndex >= 0 && playingIndex < playlist.size()) {
-                playCurrent();
-            }
+            if (playingIndex >= 0 && playingIndex < playlist.size()) playCurrent();
             return;
         }
-        if (mediaPlayer.isPlaying()) return; // đang phát rồi
+        if (mediaPlayer.isPlaying()) return;
 
-        // BẮT BUỘC: xin lại Audio Focus trước khi resume
         if (!requestAudioFocus()) {
-            // Không xin được quyền → thử phát lại từ đầu (tạo MediaPlayer mới)
             playCurrent();
             return;
         }
@@ -200,7 +186,6 @@ public class MusicService extends Service {
             updateNotification(getCurrentTitle(), true);
             updateProgress();
         } catch (IllegalStateException e) {
-            // MediaPlayer bị lỗi state → phát lại từ đầu
             playCurrent();
         }
     }
@@ -260,11 +245,8 @@ public class MusicService extends Service {
     }
 
     public boolean isPlaying() {
-        try {
-            return mediaPlayer != null && mediaPlayer.isPlaying();
-        } catch (Exception e) {
-            return false;
-        }
+        try { return mediaPlayer != null && mediaPlayer.isPlaying(); }
+        catch (Exception e) { return false; }
     }
 
     public int getPlayingIndex() { return playingIndex; }
@@ -276,7 +258,6 @@ public class MusicService extends Service {
     public void setRandomEnabled(boolean b) { isRandom = b; }
     public boolean isRandomEnabled() { return isRandom; }
 
-    // === AUDIO FOCUS ===
     private boolean requestAudioFocus() {
         int result = audioManager.requestAudioFocus(
                 focusListener,
@@ -290,7 +271,6 @@ public class MusicService extends Service {
         audioManager.abandonAudioFocus(focusListener);
     }
 
-    // === NOTIFICATION ===
     private void initMediaSession() {
         mediaSession = new MediaSessionCompat(this, "MusicService");
         mediaSession.setActive(true);
@@ -302,54 +282,4 @@ public class MusicService extends Service {
 
         PendingIntent prevIntent = PendingIntent.getBroadcast(this, 1, new Intent("PREV").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent playIntent = PendingIntent.getBroadcast(this, 2, new Intent("PLAY_PAUSE").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        PendingIntent nextIntent = PendingIntent.getBroadcast(this, 3, new Intent("NEXT").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle(title)
-                .setContentText("Music Player")
-                .setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentIntent(contentIntent)
-                .setOngoing(isPlaying)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .addAction(android.R.drawable.ic_media_previous, "Prev", prevIntent)
-                .addAction(isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, "Play", playIntent)
-                .addAction(android.R.drawable.ic_media_next, "Next", nextIntent)
-                .setStyle(new MediaStyle().setMediaSession(mediaSession.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
-
-        if (mediaPlayer != null) {
-            try {
-                int pos = mediaPlayer.getCurrentPosition();
-                int dur = mediaPlayer.getDuration();
-                builder.setProgress(dur, pos, false);
-                builder.setSubText(formatTime(pos) + " / " + formatTime(dur));
-            } catch (Exception ignored) {}
-        }
-
-        startForeground(NOTI_ID, builder.build());
-    }
-
-    private String formatTime(int ms) {
-        int sec = ms / 1000;
-        return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel serviceChannel = new NotificationChannel(
-                    CHANNEL_ID, "Music Playback", NotificationManager.IMPORTANCE_LOW
-            );
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.createNotificationChannel(serviceChannel);
-        }
-    }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        if (notificationReceiver != null) unregisterReceiver(notificationReceiver);
-        if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
-        handler.removeCallbacksAndMessages(null);
-        abandonAudioFocus();
-        MusicServiceHelper.setInstance(null);
-    }
-}
+        PendingIntent nextIntent = PendingIntent.getBroadcast(this, 3, new Intent("NEXT").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE
