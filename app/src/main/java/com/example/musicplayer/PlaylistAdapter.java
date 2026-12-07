@@ -9,6 +9,7 @@ import android.widget.Button;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class PlaylistAdapter extends BaseAdapter {
 
@@ -51,18 +52,23 @@ public class PlaylistAdapter extends BaseAdapter {
         tvTitle.setText(s.title);
 
         if (position == playingIndex) {
-            // BÀI ĐANG PHÁT -> MÀU VÀNG
             tvTitle.setTextColor(ctx.getResources().getColor(R.color.gold_playing));
-            tvSub.setText("🎵 Đang phát");
+            tvSub.setText("🎵 " + formatTime(s.duration));
             tvSub.setTextColor(ctx.getResources().getColor(R.color.gold_playing));
             tvIndex.setTextColor(ctx.getResources().getColor(R.color.gold_playing));
         } else {
             tvTitle.setTextColor(ctx.getResources().getColor(R.color.text_primary));
-            tvSub.setText("Trong danh sách");
+            tvSub.setText(formatTime(s.duration));
             tvSub.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
             tvIndex.setTextColor(ctx.getResources().getColor(R.color.accent_light));
         }
         btnRemove.setOnClickListener(v -> listener.onRemove(position));
         return convertView;
+    }
+
+    private String formatTime(long ms) {
+        if (ms <= 0) return "0:00";
+        int sec = (int) (ms / 1000);
+        return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
     }
 }
