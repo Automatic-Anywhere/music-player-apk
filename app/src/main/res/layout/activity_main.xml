@@ -3,38 +3,133 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center"
-    android:padding="16dp">
+    android:background="@color/bg_dark">
 
+    <!-- HEADER -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="20dp"
+        android:text="🎵 Music Player"
+        android:textColor="@color/text_primary"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:background="@color/bg_card"/>
+
+    <!-- ẢNH ĐĨA NHẠC XOAY -->
+    <ImageView
+        android:id="@+id/ivDisc"
+        android:layout_width="180dp"
+        android:layout_height="180dp"
+        android:layout_gravity="center"
+        android:layout_marginTop="30dp"
+        android:src="@android:drawable/ic_media_play"
+        android:background="@drawable/circle_bg"
+        android:padding="40dp"
+        android:scaleType="centerInside"/>
+
+    <!-- TÊN BÀI HÁT -->
     <TextView
         android:id="@+id/tvStatus"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Chưa phát nhạc"
-        android:textSize="18sp"/>
+        android:layout_marginTop="20dp"
+        android:gravity="center"
+        android:paddingHorizontal="24dp"
+        android:text="Chưa chọn bài hát"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp"/>
 
-    <Button
-        android:id="@+id/btnPick"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Chọn nhạc"/>
-
-    <Button
-        android:id="@+id/btnPlay"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Play / Pause"/>
-
-    <Button
-        android:id="@+id/btnStop"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Stop"/>
-
+    <!-- SEEKBAR -->
     <SeekBar
         android:id="@+id/seekBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"/>
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="20dp"
+        android:progressTint="@color/accent"
+        android:thumbTint="@color/accent_light"/>
+
+    <!-- HÀNG NÚT CHÍNH -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnStop"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:background="@drawable/btn_secondary"
+            android:text="⏹"
+            android:textSize="20sp"/>
+
+        <Button
+            android:id="@+id/btnPlay"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_marginHorizontal="16dp"
+            android:background="@drawable/btn_primary"
+            android:text="▶"
+            android:textColor="@color/text_primary"
+            android:textSize="28sp"/>
+
+        <Button
+            android:id="@+id/btnTimer"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:background="@drawable/btn_secondary"
+            android:text="⏰"
+            android:textSize="20sp"/>
+    </LinearLayout>
+
+    <!-- HÀNG NÚT PHỤ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnPick"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="8dp"
+            android:background="@drawable/btn_outline"
+            android:text="📁 Chọn file"
+            android:textColor="@color/accent_light"/>
+
+        <Button
+            android:id="@+id/btnScan"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="8dp"
+            android:background="@drawable/btn_outline"
+            android:text="🔍 Quét nhạc"
+            android:textColor="@color/accent_light"/>
+    </LinearLayout>
+
+    <!-- DANH SÁCH NHẠC -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:paddingHorizontal="24dp"
+        android:text="Danh sách nhạc"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp"/>
+
+    <ListView
+        android:id="@+id/lvSongs"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="8dp"
+        android:divider="@color/divider"
+        android:dividerHeight="1dp"/>
 </LinearLayout>
