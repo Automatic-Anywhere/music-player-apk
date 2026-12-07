@@ -3,6 +3,7 @@ package com.example.musicplayer;
 import android.Manifest;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -10,21 +11,23 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.provider.MediaStore;
+import android.text.InputType;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -60,7 +63,6 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
 
     private ObjectAnimator discAnimator, glowAnimator, discScaleX, discScaleY;
 
-    // Kết nối với Service
     private final ServiceConnection connection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
@@ -68,19 +70,14 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
             musicService = binder.getService();
             musicService.setCallback(MainActivity.this);
             isBound = true;
-            
-            // Đồng bộ UI nếu nhạc đang phát
             if (musicService.isPlaying()) {
                 onPlaybackStateChanged(true, musicService.getCurrentTitle());
                 startAnimations();
             }
             updateLoopRandomState();
         }
-
         @Override
-        public void onServiceDisconnected(ComponentName name) {
-            isBound = false;
-        }
+        public void onServiceDisconnected(ComponentName name) { isBound = false; }
     };
 
     @Override
@@ -109,11 +106,10 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         lvAllSongs = findViewById(R.id.lvAllSongs);
         lvPlaylist = findViewById(R.id.lvPlaylist);
 
-        // --- KHỞI TẠO ADAPTER ---
         allAdapter = new SongAllAdapter(this, allSongs, position -> {
             SongAdapter.Song s = allSongs.get(position);
             for (SongAdapter.Song p : playlist) {
-                if (p.uri.equals(s.uri)) return; // Đã có thì bỏ qua, không báo Toast
+                if (p.uri.equals(s.uri)) return;
             }
             playlist.add(s);
             playlistAdapter.notifyDataSetChanged();
@@ -126,8 +122,6 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
             playlist.remove(position);
             playlistAdapter.notifyDataSetChanged();
             updatePlaylistHeader();
-            
-            // Nếu xoá bài đang phát thì báo Service dừng
             if (musicService != null && position == musicService.getPlayingIndex()) {
                 musicService.stop();
             }
@@ -136,12 +130,9 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         lvPlaylist.setAdapter(playlistAdapter);
 
         lvPlaylist.setOnItemClickListener((parent, view, position, id) -> {
-            if (musicService != null) {
-                musicService.play(playlist, position);
-            }
+            if (musicService != null) musicService.play(playlist, position);
         });
 
-        // --- ANIMATION ---
         discAnimator = ObjectAnimator.ofFloat(ivDisc, "rotation", 0f, 360f);
         discAnimator.setDuration(10000);
         discAnimator.setRepeatCount(ValueAnimator.INFINITE);
@@ -165,7 +156,6 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         askPermissions();
         checkNotificationPermission();
 
-        // --- SỰ KIỆN NÚT ---
         btnPick.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.setType("audio/*");
@@ -191,7 +181,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         btnStop.setOnClickListener(v -> {
             if (musicService != null) musicService.stop();
         });
-        
+
         btnTimer.setOnClickListener(v -> showTimerDialog());
 
         btnLoop.setOnClickListener(v -> {
@@ -218,8 +208,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
                 isUserSeeking = false;
             }
         });
-        
-        // Bind Service
+
         Intent serviceIntent = new Intent(this, MusicService.class);
         bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
     }
@@ -242,7 +231,6 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         }
     }
 
-    // === CALLBACK TỪ SERVICE ===
     @Override
     public void onPlaybackStateChanged(boolean isPlaying, String title) {
         runOnUiThread(() -> {
@@ -256,7 +244,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
                 tvSubStatus.setText("Tạm dừng");
                 pauseAnimations();
             }
-            playlistAdapter.setPlayingIndex(musicService.getPlayingIndex());
+            if (musicService != null) playlistAdapter.setPlayingIndex(musicService.getPlayingIndex());
         });
     }
 
@@ -274,12 +262,9 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
 
     @Override
     public void onSongChanged(int index) {
-        runOnUiThread(() -> {
-            playlistAdapter.setPlayingIndex(index);
-        });
+        runOnUiThread(() -> playlistAdapter.setPlayingIndex(index));
     }
 
-    // === CÁC HÀM XỬ LÝ GIAO DIỆN ===
     private void startAnimations() {
         discAnimator.cancel(); discAnimator.start();
         glowAnimator.cancel(); glowAnimator.start();
@@ -309,20 +294,44 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
     }
 
-    // === HẸN GIỜ ĐẾM NGƯỢC ===
+    // === HẸN GIỜ ĐẾM NGƯỢC (CÓ NHẬP TAY VÀ MÀU VÀNG) ===
     private void showTimerDialog() {
-        final String[] options = {"5 phút", "10 phút", "15 phút", "30 phút", "60 phút", "Huỷ hẹn giờ"};
+        final String[] options = {"5 phút", "10 phút", "15 phút", "30 phút", "60 phút", "Nhập thời gian...", "Huỷ hẹn giờ"};
         new AlertDialog.Builder(this)
                 .setTitle("⏰ Hẹn giờ tắt nhạc")
                 .setItems(options, (dialog, which) -> {
-                    if (which == options.length - 1) {
+                    if (which == options.length - 1) { // Huỷ
                         stopTimer();
+                        return;
+                    }
+                    if (which == options.length - 2) { // Nhập tay
+                        showCustomTimerDialog();
                         return;
                     }
                     int[] minutes = {5, 10, 15, 30, 60};
                     startTimer(minutes[which] * 60 * 1000L);
                 })
                 .show();
+    }
+
+    private void showCustomTimerDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Nhập số phút");
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint("Ví dụ: 25");
+        builder.setView(input);
+        builder.setPositiveButton("Bắt đầu", (dialog, which) -> {
+            String val = input.getText().toString();
+            if (!val.isEmpty()) {
+                try {
+                    int mins = Integer.parseInt(val);
+                    if (mins > 0) startTimer(mins * 60 * 1000L);
+                } catch (NumberFormatException ignored) {}
+            }
+        });
+        builder.setNegativeButton("Huỷ", (dialog, which) -> dialog.cancel());
+        builder.show();
     }
 
     private long timerEndTime = 0;
@@ -332,6 +341,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
             long millisLeft = timerEndTime - System.currentTimeMillis();
             if (millisLeft <= 0) {
                 tvTimerCountdown.setVisibility(View.GONE);
+                btnTimer.setBackgroundResource(R.drawable.btn_square_secondary); // Trả lại nền cũ
                 if (musicService != null) musicService.pause();
                 return;
             }
@@ -345,12 +355,20 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         stopTimer();
         timerEndTime = System.currentTimeMillis() + millis;
         tvTimerCountdown.setVisibility(View.VISIBLE);
+        
+        // Đổi nền nút Hẹn giờ sang Màu Vàng
+        btnTimer.setBackgroundResource(R.drawable.btn_square_active);
+        btnTimer.setTextColor(ContextCompat.getColor(this, R.color.bg_dark));
+        
         handler.post(timerTick);
     }
 
     private void stopTimer() {
         handler.removeCallbacks(timerTick);
         tvTimerCountdown.setVisibility(View.GONE);
+        // Trả lại nền cũ
+        btnTimer.setBackgroundResource(R.drawable.btn_square_secondary);
+        btnTimer.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
     }
 
     // === QUÉT NHẠC ===
@@ -373,7 +391,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
                     String title = c.getString(titleCol);
                     long duration = c.getLong(durCol);
                     Uri uri = Uri.withAppendedPath(collection, String.valueOf(id));
-                    allSongs.add(new SongAdapter.Song(title, uri, duration)); // Thêm duration
+                    allSongs.add(new SongAdapter.Song(title, uri, duration));
                 }
             }
         } catch (Exception e) { e.printStackTrace(); }
@@ -383,7 +401,6 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         tvAllHeader.setText("📚 Tất cả bài hát (" + allSongs.size() + ")");
     }
 
-    // === PERMISSIONS ===
     private void checkNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -415,7 +432,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
             Uri uri = data.getData();
             if (uri == null) return;
             String name = uri.getLastPathSegment();
-            SongAdapter.Song s = new SongAdapter.Song(name, uri, 0); // Duration 0 sẽ cập nhật sau
+            SongAdapter.Song s = new SongAdapter.Song(name, uri, 0);
             playlist.add(s);
             playlistAdapter.notifyDataSetChanged();
             updatePlaylistHeader();
