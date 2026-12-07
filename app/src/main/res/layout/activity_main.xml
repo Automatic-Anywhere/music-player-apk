@@ -5,39 +5,12 @@
     android:orientation="vertical"
     android:background="@drawable/bg_gradient">
 
-    <!-- HEADER -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Music Player"
-            android:textColor="@color/text_primary"
-            android:textSize="22sp"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="🎧"
-            android:textSize="22sp"/>
-    </LinearLayout>
-
     <!-- ĐĨA NHẠC XOAY + HIỆU ỨNG -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="160dp"
-        android:layout_marginTop="4dp">
+        android:layout_marginTop="20dp">
 
-        <!-- Vòng glow phía sau -->
         <View
             android:id="@+id/discGlow"
             android:layout_width="150dp"
