@@ -9,7 +9,7 @@ public class NotificationReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
         if (action == null) return;
-        
+
         MusicService service = MusicServiceHelper.getInstance();
         if (service == null) return;
 
@@ -18,8 +18,11 @@ public class NotificationReceiver extends BroadcastReceiver {
                 service.prev();
                 break;
             case "PLAY_PAUSE":
-                if (service.isPlaying()) service.pause();
-                else service.resume();
+                if (service.isPlaying()) {
+                    service.pause();
+                } else {
+                    service.resume();
+                }
                 break;
             case "NEXT":
                 service.next();
