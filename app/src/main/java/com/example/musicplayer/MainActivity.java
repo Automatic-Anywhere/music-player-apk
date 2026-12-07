@@ -28,7 +28,9 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -82,7 +84,6 @@ public class MainActivity extends AppCompatActivity {
 
         allAdapter = new SongAllAdapter(this, allSongs, position -> {
             SongAdapter.Song s = allSongs.get(position);
-            // tránh add trùng
             for (SongAdapter.Song p : playlist) {
                 if (p.uri.equals(s.uri)) {
                     Toast.makeText(this, "Bài này đã có trong danh sách phát", Toast.LENGTH_SHORT).show();
@@ -92,6 +93,7 @@ public class MainActivity extends AppCompatActivity {
             playlist.add(s);
             playlistAdapter.notifyDataSetChanged();
             updatePlaylistHeader();
+            refreshAllSongsAddedState();
             Toast.makeText(this, "Đã thêm: " + s.title, Toast.LENGTH_SHORT).show();
         });
         lvAllSongs.setAdapter(allAdapter);
@@ -101,31 +103,28 @@ public class MainActivity extends AppCompatActivity {
             playlistAdapter.notifyDataSetChanged();
             updatePlaylistHeader();
 
-            // nếu xoá bài đang phát
             if (position == playingIndex) {
                 stopPlayback();
             } else if (position < playingIndex) {
                 playingIndex--;
                 playlistAdapter.setPlayingIndex(playingIndex);
             }
+            refreshAllSongsAddedState();
             Toast.makeText(this, "Đã xoá: " + removed.title, Toast.LENGTH_SHORT).show();
         });
         lvPlaylist.setAdapter(playlistAdapter);
 
-        // click item trong playlist → phát
         lvPlaylist.setOnItemClickListener((parent, view, position, id) -> {
             playingIndex = position;
             playlistAdapter.setPlayingIndex(position);
             playUri(playlist.get(position).uri, playlist.get(position).title);
         });
 
-        // hiệu ứng xoay đĩa
         discAnimator = ObjectAnimator.ofFloat(ivDisc, "rotation", 0f, 360f);
         discAnimator.setDuration(10000);
         discAnimator.setRepeatCount(ValueAnimator.INFINITE);
         discAnimator.setInterpolator(new LinearInterpolator());
 
-        // hiệu ứng pulse glow
         glowAnimator = ObjectAnimator.ofFloat(discGlow, "alpha", 0.3f, 1f);
         glowAnimator.setDuration(1500);
         glowAnimator.setRepeatMode(ValueAnimator.REVERSE);
@@ -142,9 +141,18 @@ public class MainActivity extends AppCompatActivity {
 
         btnScan.setOnClickListener(v -> scanSongs());
 
+        // ▶/⏸ : nếu chưa có bài đang phát, tự phát bài đầu tiên trong playlist
         btnPlay.setOnClickListener(v -> {
             if (mediaPlayer == null) {
-                Toast.makeText(this, "Chọn nhạc trước", Toast.LENGTH_SHORT).show();
+                if (playlist.isEmpty()) {
+                    Toast.makeText(this, "Danh sách phát trống. Hãy thêm bài hát!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                // nếu chưa chọn bài, phát bài đầu tiên (hoặc bài đầu nếu playingIndex -1)
+                int idx = 0;
+                playingIndex = idx;
+                playlistAdapter.setPlayingIndex(idx);
+                playUri(playlist.get(idx).uri, playlist.get(idx).title);
                 return;
             }
             if (mediaPlayer.isPlaying()) {
@@ -182,6 +190,12 @@ public class MainActivity extends AppCompatActivity {
 
     private void updatePlaylistHeader() {
         tvPlaylistHeader.setText("▶ Danh sách phát (" + playlist.size() + ")");
+    }
+
+    private void refreshAllSongsAddedState() {
+        Set<String> addedUris = new HashSet<>();
+        for (SongAdapter.Song s : playlist) addedUris.add(s.uri.toString());
+        allAdapter.updateAddedUris(addedUris);
     }
 
     private void stopPlayback() {
@@ -275,6 +289,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         allAdapter.notifyDataSetChanged();
+        refreshAllSongsAddedState();
         tvAllHeader.setText("📚 Tất cả bài hát (" + allSongs.size() + ")");
         Toast.makeText(this, "Tìm thấy " + allSongs.size() + " bài", Toast.LENGTH_SHORT).show();
     }
@@ -357,6 +372,7 @@ public class MainActivity extends AppCompatActivity {
             playlist.add(s);
             playlistAdapter.notifyDataSetChanged();
             updatePlaylistHeader();
+            refreshAllSongsAddedState();
             playingIndex = playlist.size() - 1;
             playlistAdapter.setPlayingIndex(playingIndex);
             playUri(uri, name);
