@@ -1,31 +1,28 @@
 package com.example.musicplayer;
 
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.content.IntentFilter;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
-import android.media.MediaMetadataRetriever;
 import android.media.MediaPlayer;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
-import android.support.v4.media.MediaMetadataCompat;
-import android.support.v4.media.session.MediaSessionCompat;
-import android.support.v4.media.session.PlaybackStateCompat;
 
 import androidx.core.app.NotificationCompat;
 import androidx.media.app.NotificationCompat.MediaStyle;
+import androidx.media.session.MediaButtonReceiver;
+import android.support.v4.media.session.MediaSessionCompat;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Random;
 
 public class MusicService extends Service {
@@ -44,11 +41,12 @@ public class MusicService extends Service {
     private boolean isLoop = false, isRandom = false;
     private Handler handler = new Handler();
     private final Random random = new Random();
-    
+
     private AudioManager audioManager;
     private AudioFocusRequest focusRequest;
     private MediaSessionCompat mediaSession;
-    
+    private NotificationReceiver notificationReceiver;
+
     private static final String CHANNEL_ID = "MusicChannel";
     private static final int NOTI_ID = 1;
 
@@ -59,9 +57,31 @@ public class MusicService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        MusicServiceHelper.setInstance(this);
+        
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         createNotificationChannel();
         initMediaSession();
+        
+        // Đăng ký Receiver nhận nút bấm từ Notification
+        notificationReceiver = new NotificationReceiver();
+        IntentFilter filter = new IntentFilter();
+        filter.addAction("PREV");
+        filter.addAction("PLAY_PAUSE");
+        filter.addAction("NEXT");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(notificationReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(notificationReceiver, filter);
+        }
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && intent.getAction() != null) {
+            MediaButtonReceiver.handleIntent(mediaSession, intent);
+        }
+        return START_STICKY;
     }
 
     @Override
@@ -92,7 +112,7 @@ public class MusicService extends Service {
             mediaPlayer.setDataSource(this, playlist.get(playingIndex).uri);
             mediaPlayer.prepare();
             mediaPlayer.start();
-            
+
             String title = playlist.get(playingIndex).title;
             if (callback != null) {
                 callback.onSongChanged(playingIndex);
@@ -100,7 +120,7 @@ public class MusicService extends Service {
             }
             updateNotification(title, true);
             updateProgress();
-            
+
             mediaPlayer.setOnCompletionListener(mp -> playNext());
         } catch (Exception e) {
             e.printStackTrace();
@@ -221,15 +241,12 @@ public class MusicService extends Service {
 
     private void updateNotification(String title, boolean isPlaying) {
         Intent intent = new Intent(this, MainActivity.class);
-        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        // Nút lùi bài
-        PendingIntent prevIntent = PendingIntent.getBroadcast(this, 1, new Intent("PREV").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE);
-        // Nút Play/Pause
-        PendingIntent playIntent = PendingIntent.getBroadcast(this, 2, new Intent("PLAY_PAUSE").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE);
-        // Nút next bài
-        PendingIntent nextIntent = PendingIntent.getBroadcast(this, 3, new Intent("NEXT").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE);
-        
+        PendingIntent prevIntent = PendingIntent.getBroadcast(this, 1, new Intent("PREV").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent playIntent = PendingIntent.getBroadcast(this, 2, new Intent("PLAY_PAUSE").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent nextIntent = PendingIntent.getBroadcast(this, 3, new Intent("NEXT").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText("Music Player")
@@ -254,10 +271,10 @@ public class MusicService extends Service {
 
         startForeground(NOTI_ID, builder.build());
     }
-    
+
     private String formatTime(int ms) {
         int sec = ms / 1000;
-        return String.format("%d:%02d", sec / 60, sec % 60);
+        return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
     }
 
     private void createNotificationChannel() {
@@ -268,5 +285,14 @@ public class MusicService extends Service {
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(serviceChannel);
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (notificationReceiver != null) unregisterReceiver(notificationReceiver);
+        if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
+        handler.removeCallbacksAndMessages(null);
+        MusicServiceHelper.setInstance(null);
     }
 }
