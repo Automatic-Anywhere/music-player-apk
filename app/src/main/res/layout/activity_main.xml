@@ -5,7 +5,7 @@
     android:orientation="vertical"
     android:background="@drawable/bg_gradient">
 
-    <!-- HEADER NỘI BỘ (Thanh trắng đã bị xoá bằng Manifest) -->
+    <!-- HEADER -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -23,6 +23,17 @@
             android:textColor="@color/text_primary"
             android:textSize="24sp"
             android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvTimerCountdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="@color/gold_playing"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginEnd="16dp"
+            android:visibility="gone"/>
 
         <TextView
             android:layout_width="wrap_content"
@@ -129,7 +140,7 @@
             android:textSize="12sp"/>
     </LinearLayout>
 
-    <!-- HÀNG NÚT CHÍNH (Trang trọng hơn) -->
+    <!-- NÚT CHÍNH -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -141,7 +152,7 @@
             android:id="@+id/btnRandom"
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:background="@drawable/btn_modern_secondary"
+            android:background="@drawable/btn_square_secondary"
             android:text="🔀"
             android:textSize="18sp"
             android:minWidth="0dp"
@@ -150,12 +161,12 @@
 
         <Button
             android:id="@+id/btnStop"
-            android:layout_width="54dp"
-            android:layout_height="54dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_marginStart="12dp"
-            android:background="@drawable/btn_modern_secondary"
+            android:background="@drawable/btn_square_secondary"
             android:text="⏹"
-            android:textSize="20sp"
+            android:textSize="22sp"
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:elevation="4dp"/>
@@ -165,21 +176,21 @@
             android:layout_width="80dp"
             android:layout_height="80dp"
             android:layout_marginHorizontal="16dp"
-            android:background="@drawable/btn_modern_play"
+            android:background="@drawable/btn_square_play"
             android:text="▶"
             android:textColor="@color/text_primary"
-            android:textSize="30sp"
+            android:textSize="32sp"
             android:stateListAnimator="@null"
             android:elevation="8dp"/>
 
         <Button
             android:id="@+id/btnTimer"
-            android:layout_width="54dp"
-            android:layout_height="54dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_marginEnd="12dp"
-            android:background="@drawable/btn_modern_secondary"
+            android:background="@drawable/btn_square_secondary"
             android:text="⏰"
-            android:textSize="20sp"
+            android:textSize="22sp"
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:elevation="4dp"/>
@@ -188,7 +199,7 @@
             android:id="@+id/btnLoop"
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:background="@drawable/btn_modern_secondary"
+            android:background="@drawable/btn_square_secondary"
             android:text="🔁"
             android:textSize="18sp"
             android:minWidth="0dp"
@@ -196,7 +207,7 @@
             android:elevation="4dp"/>
     </LinearLayout>
 
-    <!-- HÀNG NÚT PHỤ -->
+    <!-- NÚT PHỤ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -238,13 +249,11 @@
         android:orientation="horizontal"
         android:paddingHorizontal="4dp">
 
-        <!-- CỘT TRÁI -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical">
-
             <TextView
                 android:id="@+id/tvAllHeader"
                 android:layout_width="match_parent"
@@ -255,7 +264,6 @@
                 android:textColor="@color/accent_light"
                 android:textSize="13sp"
                 android:textStyle="bold"/>
-
             <ListView
                 android:id="@+id/lvAllSongs"
                 android:layout_width="match_parent"
@@ -274,13 +282,11 @@
             android:layout_marginVertical="10dp"
             android:background="@color/divider"/>
 
-        <!-- CỘT PHẢI -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical">
-
             <TextView
                 android:id="@+id/tvPlaylistHeader"
                 android:layout_width="match_parent"
@@ -291,7 +297,6 @@
                 android:textColor="@color/accent_pink"
                 android:textSize="13sp"
                 android:textStyle="bold"/>
-
             <ListView
                 android:id="@+id/lvPlaylist"
                 android:layout_width="match_parent"
