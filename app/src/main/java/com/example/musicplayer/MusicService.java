@@ -282,4 +282,54 @@ public class MusicService extends Service {
 
         PendingIntent prevIntent = PendingIntent.getBroadcast(this, 1, new Intent("PREV").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent playIntent = PendingIntent.getBroadcast(this, 2, new Intent("PLAY_PAUSE").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        PendingIntent nextIntent = PendingIntent.getBroadcast(this, 3, new Intent("NEXT").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE
+        PendingIntent nextIntent = PendingIntent.getBroadcast(this, 3, new Intent("NEXT").setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle(title)
+                .setContentText("Music Player")
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentIntent(contentIntent)
+                .setOngoing(isPlaying)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .addAction(android.R.drawable.ic_media_previous, "Prev", prevIntent)
+                .addAction(isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, "Play", playIntent)
+                .addAction(android.R.drawable.ic_media_next, "Next", nextIntent)
+                .setStyle(new MediaStyle().setMediaSession(mediaSession.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
+
+        if (mediaPlayer != null) {
+            try {
+                int pos = mediaPlayer.getCurrentPosition();
+                int dur = mediaPlayer.getDuration();
+                builder.setProgress(dur, pos, false);
+                builder.setSubText(formatTime(pos) + " / " + formatTime(dur));
+            } catch (Exception ignored) {}
+        }
+
+        startForeground(NOTI_ID, builder.build());
+    }
+
+    private String formatTime(int ms) {
+        int sec = ms / 1000;
+        return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel serviceChannel = new NotificationChannel(
+                    CHANNEL_ID, "Music Playback", NotificationManager.IMPORTANCE_LOW
+            );
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(serviceChannel);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (notificationReceiver != null) unregisterReceiver(notificationReceiver);
+        if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
+        handler.removeCallbacksAndMessages(null);
+        abandonAudioFocus();
+        MusicServiceHelper.setInstance(null);
+    }
+}
