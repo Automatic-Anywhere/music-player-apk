@@ -18,11 +18,8 @@ public class NotificationReceiver extends BroadcastReceiver {
                 service.prev();
                 break;
             case "PLAY_PAUSE":
-                if (service.isPlaying()) {
-                    service.pause();
-                } else {
-                    service.resume();
-                }
+                if (service.isPlaying()) service.pause();
+                else service.resume();
                 break;
             case "NEXT":
                 service.next();
