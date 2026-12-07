@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.MediaStore;
+import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -36,22 +37,24 @@ public class MainActivity extends AppCompatActivity {
 
     private MediaPlayer mediaPlayer;
     private SeekBar seekBar;
-    private TextView tvStatus, tvSubStatus, tvCurrent, tvTotal, tvListHeader;
+    private TextView tvStatus, tvSubStatus, tvCurrent, tvTotal, tvAllHeader, tvPlaylistHeader;
     private ImageView ivDisc;
-    private ListView lvSongs;
+    private View discGlow;
+    private ListView lvAllSongs, lvPlaylist;
     private Button btnPlay, btnTimer;
 
     private Handler handler = new Handler();
     private boolean isUserSeeking = false;
     private int playingIndex = -1;
 
-    private final ArrayList<SongAdapter.Song> songs = new ArrayList<>();
-    private SongAdapter adapter;
+    private final ArrayList<SongAdapter.Song> allSongs = new ArrayList<>();
+    private final ArrayList<SongAdapter.Song> playlist = new ArrayList<>();
+    private SongAllAdapter allAdapter;
+    private PlaylistAdapter playlistAdapter;
 
-    // Hiệu ứng xoay đĩa
     private ObjectAnimator discAnimator;
+    private ObjectAnimator glowAnimator;
 
-    // Hẹn giờ
     private final Handler timerHandler = new Handler();
     private Runnable timerRunnable;
 
@@ -70,18 +73,63 @@ public class MainActivity extends AppCompatActivity {
         tvSubStatus = findViewById(R.id.tvSubStatus);
         tvCurrent = findViewById(R.id.tvCurrent);
         tvTotal = findViewById(R.id.tvTotal);
-        tvListHeader = findViewById(R.id.tvListHeader);
+        tvAllHeader = findViewById(R.id.tvAllHeader);
+        tvPlaylistHeader = findViewById(R.id.tvPlaylistHeader);
         ivDisc = findViewById(R.id.ivDisc);
-        lvSongs = findViewById(R.id.lvSongs);
+        discGlow = findViewById(R.id.discGlow);
+        lvAllSongs = findViewById(R.id.lvAllSongs);
+        lvPlaylist = findViewById(R.id.lvPlaylist);
 
-        adapter = new SongAdapter(this, songs);
-        lvSongs.setAdapter(adapter);
+        allAdapter = new SongAllAdapter(this, allSongs, position -> {
+            SongAdapter.Song s = allSongs.get(position);
+            // tránh add trùng
+            for (SongAdapter.Song p : playlist) {
+                if (p.uri.equals(s.uri)) {
+                    Toast.makeText(this, "Bài này đã có trong danh sách phát", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            }
+            playlist.add(s);
+            playlistAdapter.notifyDataSetChanged();
+            updatePlaylistHeader();
+            Toast.makeText(this, "Đã thêm: " + s.title, Toast.LENGTH_SHORT).show();
+        });
+        lvAllSongs.setAdapter(allAdapter);
 
-        // Hiệu ứng xoay đĩa
+        playlistAdapter = new PlaylistAdapter(this, playlist, position -> {
+            SongAdapter.Song removed = playlist.remove(position);
+            playlistAdapter.notifyDataSetChanged();
+            updatePlaylistHeader();
+
+            // nếu xoá bài đang phát
+            if (position == playingIndex) {
+                stopPlayback();
+            } else if (position < playingIndex) {
+                playingIndex--;
+                playlistAdapter.setPlayingIndex(playingIndex);
+            }
+            Toast.makeText(this, "Đã xoá: " + removed.title, Toast.LENGTH_SHORT).show();
+        });
+        lvPlaylist.setAdapter(playlistAdapter);
+
+        // click item trong playlist → phát
+        lvPlaylist.setOnItemClickListener((parent, view, position, id) -> {
+            playingIndex = position;
+            playlistAdapter.setPlayingIndex(position);
+            playUri(playlist.get(position).uri, playlist.get(position).title);
+        });
+
+        // hiệu ứng xoay đĩa
         discAnimator = ObjectAnimator.ofFloat(ivDisc, "rotation", 0f, 360f);
-        discAnimator.setDuration(12000);
+        discAnimator.setDuration(10000);
         discAnimator.setRepeatCount(ValueAnimator.INFINITE);
         discAnimator.setInterpolator(new LinearInterpolator());
+
+        // hiệu ứng pulse glow
+        glowAnimator = ObjectAnimator.ofFloat(discGlow, "alpha", 0.3f, 1f);
+        glowAnimator.setDuration(1500);
+        glowAnimator.setRepeatMode(ValueAnimator.REVERSE);
+        glowAnimator.setRepeatCount(ValueAnimator.INFINITE);
 
         askPermissions();
 
@@ -94,12 +142,6 @@ public class MainActivity extends AppCompatActivity {
 
         btnScan.setOnClickListener(v -> scanSongs());
 
-        lvSongs.setOnItemClickListener((parent, view, position, id) -> {
-            playingIndex = position;
-            adapter.setPlayingIndex(position);
-            playUri(songs.get(position).uri, songs.get(position).title);
-        });
-
         btnPlay.setOnClickListener(v -> {
             if (mediaPlayer == null) {
                 Toast.makeText(this, "Chọn nhạc trước", Toast.LENGTH_SHORT).show();
@@ -110,31 +152,19 @@ public class MainActivity extends AppCompatActivity {
                 btnPlay.setText("▶");
                 tvSubStatus.setText("Tạm dừng");
                 if (discAnimator.isStarted()) discAnimator.pause();
+                if (glowAnimator.isStarted()) glowAnimator.pause();
             } else {
                 mediaPlayer.start();
                 btnPlay.setText("⏸");
                 tvSubStatus.setText("Đang phát");
                 if (discAnimator.isPaused()) discAnimator.resume();
                 else if (!discAnimator.isStarted()) discAnimator.start();
+                if (glowAnimator.isPaused()) glowAnimator.resume();
+                else if (!glowAnimator.isStarted()) glowAnimator.start();
             }
         });
 
-        btnStop.setOnClickListener(v -> {
-            if (mediaPlayer != null) {
-                mediaPlayer.stop();
-                mediaPlayer.release();
-                mediaPlayer = null;
-            }
-            tvStatus.setText("Chưa chọn bài hát");
-            tvSubStatus.setText("Đã dừng");
-            btnPlay.setText("▶");
-            seekBar.setProgress(0);
-            tvCurrent.setText("0:00");
-            tvTotal.setText("0:00");
-            discAnimator.cancel();
-            adapter.setPlayingIndex(-1);
-            playingIndex = -1;
-        });
+        btnStop.setOnClickListener(v -> stopPlayback());
 
         btnTimer.setOnClickListener(v -> showTimerDialog());
 
@@ -148,6 +178,28 @@ public class MainActivity extends AppCompatActivity {
                 isUserSeeking = false;
             }
         });
+    }
+
+    private void updatePlaylistHeader() {
+        tvPlaylistHeader.setText("▶ Danh sách phát (" + playlist.size() + ")");
+    }
+
+    private void stopPlayback() {
+        if (mediaPlayer != null) {
+            mediaPlayer.stop();
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
+        tvStatus.setText("Chưa chọn bài hát");
+        tvSubStatus.setText("Đã dừng");
+        btnPlay.setText("▶");
+        seekBar.setProgress(0);
+        tvCurrent.setText("0:00");
+        tvTotal.setText("0:00");
+        discAnimator.cancel();
+        glowAnimator.cancel();
+        playingIndex = -1;
+        playlistAdapter.setPlayingIndex(-1);
     }
 
     // ===== HẸN GIỜ =====
@@ -174,6 +226,7 @@ public class MainActivity extends AppCompatActivity {
                 mediaPlayer.pause();
                 btnPlay.setText("▶");
                 if (discAnimator.isStarted()) discAnimator.pause();
+                if (glowAnimator.isStarted()) glowAnimator.pause();
             }
             tvSubStatus.setText("Đã tắt theo hẹn giờ");
             btnTimer.setText("⏰");
@@ -195,7 +248,7 @@ public class MainActivity extends AppCompatActivity {
     // ===== QUÉT NHẠC =====
     private void scanSongs() {
         if (!hasPermission()) { askPermissions(); return; }
-        songs.clear();
+        allSongs.clear();
         playingIndex = -1;
 
         ContentResolver cr = getContentResolver();
@@ -214,16 +267,16 @@ public class MainActivity extends AppCompatActivity {
                     long id = c.getLong(idCol);
                     String title = c.getString(titleCol);
                     Uri uri = Uri.withAppendedPath(collection, String.valueOf(id));
-                    songs.add(new SongAdapter.Song(title, uri));
+                    allSongs.add(new SongAdapter.Song(title, uri));
                 }
             }
         } catch (Exception e) {
             Toast.makeText(this, "Lỗi quét: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
 
-        adapter.notifyDataSetChanged();
-        tvListHeader.setText("Danh sách nhạc (" + songs.size() + ")");
-        Toast.makeText(this, "Tìm thấy " + songs.size() + " bài", Toast.LENGTH_SHORT).show();
+        allAdapter.notifyDataSetChanged();
+        tvAllHeader.setText("📚 Tất cả bài hát (" + allSongs.size() + ")");
+        Toast.makeText(this, "Tìm thấy " + allSongs.size() + " bài", Toast.LENGTH_SHORT).show();
     }
 
     // ===== PHÁT NHẠC =====
@@ -243,6 +296,8 @@ public class MainActivity extends AppCompatActivity {
 
             discAnimator.cancel();
             discAnimator.start();
+            glowAnimator.cancel();
+            glowAnimator.start();
 
             updateSeekBar();
 
@@ -250,6 +305,7 @@ public class MainActivity extends AppCompatActivity {
                 tvSubStatus.setText("Hết bài");
                 btnPlay.setText("▶");
                 discAnimator.cancel();
+                glowAnimator.cancel();
             });
         } catch (Exception e) {
             Toast.makeText(this, "Lỗi phát: " + e.getMessage(), Toast.LENGTH_LONG).show();
@@ -257,11 +313,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateSeekBar() {
-        if (mediaPlayer != null) {
-            if (!isUserSeeking) {
-                seekBar.setProgress(mediaPlayer.getCurrentPosition());
-                tvCurrent.setText(formatTime(mediaPlayer.getCurrentPosition()));
-            }
+        if (mediaPlayer != null && !isUserSeeking) {
+            seekBar.setProgress(mediaPlayer.getCurrentPosition());
+            tvCurrent.setText(formatTime(mediaPlayer.getCurrentPosition()));
         }
         handler.postDelayed(this::updateSeekBar, 500);
     }
@@ -298,16 +352,16 @@ public class MainActivity extends AppCompatActivity {
         if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null) {
             Uri uri = data.getData();
             if (uri == null) return;
-            playUri(uri, uri.getLastPathSegment());
+            String name = uri.getLastPathSegment();
+            SongAdapter.Song s = new SongAdapter.Song(name, uri);
+            playlist.add(s);
+            playlistAdapter.notifyDataSetChanged();
+            updatePlaylistHeader();
+            playingIndex = playlist.size() - 1;
+            playlistAdapter.setPlayingIndex(playingIndex);
+            playUri(uri, name);
         }
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (mediaPlayer != null) { mediaPlayer.release(); mediaPlayer = null; }
-        handler.removeCallbacksAndMessages(null);
-        cancelTimer();
-        if (discAnimator != null) discAnimator.cancel();
-    }
-}
+    protected void
