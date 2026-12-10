@@ -152,7 +152,7 @@ public class MusicService extends Service {
             updateNotification(title, true);
             updateProgress();
 
-            mediaPlayer.setOnCompletionListener(mp -> playNext());
+            mediaPlayer.setOnCompletionListener(mp -> playNext(true));
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -209,11 +209,22 @@ public class MusicService extends Service {
         }
     }
 
-    private void playNext() {
+    /**
+     * @param auto true nếu gọi tự động khi hết bài (respect loop/random)
+     *             false nếu user bấm Next (random sẽ chọn bài khác, không lặp lại)
+     */
+    private void playNext(boolean auto) {
         if (playlist.isEmpty()) return;
         int nextIdx;
         if (isRandom) {
-            nextIdx = random.nextInt(playlist.size());
+            // Random luôn chọn bài KHÁC bài hiện tại (nếu có >= 2 bài)
+            if (playlist.size() > 1) {
+                do {
+                    nextIdx = random.nextInt(playlist.size());
+                } while (nextIdx == playingIndex);
+            } else {
+                nextIdx = 0;
+            }
         } else {
             nextIdx = playingIndex + 1;
             if (nextIdx >= playlist.size()) {
@@ -233,7 +244,10 @@ public class MusicService extends Service {
         playCurrent();
     }
 
-    public void next() { playNext(); }
+    public void next() {
+        // User bấm Next → chọn bài khác bài hiện tại nếu random
+        playNext(false);
+    }
 
     private void updateProgress() {
         if (mediaPlayer != null && callback != null) {
