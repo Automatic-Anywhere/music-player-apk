@@ -130,30 +130,21 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
 
         // Cột phải: xoá bài
         playlistAdapter = new PlaylistAdapter(this, playlist, position -> {
-            // Kiểm tra xem bài sắp xoá có đang phát không
-            boolean isPlayingRemoved = (musicService != null && position == musicService.getPlayingIndex());
-
-            // Xoá khỏi list
+            // 1) Báo Service biết bài nào bị xoá (trước khi remove)
+            if (musicService != null) {
+                musicService.onSongRemoved(position);
+            }
+            // 2) Xoá khỏi danh sách
             playlist.remove(position);
+            // 3) Refresh UI
             playlistAdapter.notifyDataSetChanged();
             updatePlaylistHeader();
             refreshAllSongsAddedState();
             saveData();
-
-            // Đồng bộ với service
-            if (musicService != null) {
-                if (isPlayingRemoved) {
-                    // Bài đang phát bị xoá → dừng luôn
-                    musicService.stop();
-                } else {
-                    // Không phải bài đang phát → cập nhật lại playlist để đồng bộ index
-                    musicService.updatePlaylist(playlist);
-                }
-            }
         });
         lvPlaylist.setAdapter(playlistAdapter);
 
-        // Click vào item → phát bài đó
+        // Click vào bất kỳ đâu trong item (trừ nút xoá) → phát bài đó
         lvPlaylist.setOnItemClickListener((parent, view, position, id) -> {
             if (musicService != null) {
                 musicService.play(playlist, position);
