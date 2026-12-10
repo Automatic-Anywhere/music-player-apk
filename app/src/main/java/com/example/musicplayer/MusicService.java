@@ -118,6 +118,40 @@ public class MusicService extends Service {
 
     public void setCallback(Callback cb) { this.callback = cb; }
 
+    /**
+     * Cập nhật playlist mới từ MainActivity.
+     * Nếu bài đang phát còn tồn tại → tìm index mới và phát tiếp.
+     * Nếu bài đang phát bị xoá → dừng luôn.
+     */
+    public void updatePlaylist(ArrayList<SongAdapter.Song> newPlaylist) {
+        if (mediaPlayer == null || playingIndex < 0 || playingIndex >= playlist.size()) {
+            // Không có gì đang phát → chỉ cập nhật playlist
+            this.playlist = newPlaylist;
+            return;
+        }
+
+        SongAdapter.Song currentSong = playlist.get(playingIndex);
+        int newIndex = -1;
+        for (int i = 0; i < newPlaylist.size(); i++) {
+            if (newPlaylist.get(i).uri.equals(currentSong.uri)) {
+                newIndex = i;
+                break;
+            }
+        }
+
+        if (newIndex == -1) {
+            // Bài đang phát đã bị xoá khỏi playlist → dừng hẳn
+            stop();
+        } else {
+            // Bài đang phát vẫn còn → cập nhật index mới, playlist mới
+            this.playlist = newPlaylist;
+            this.playingIndex = newIndex;
+            if (callback != null) {
+                callback.onSongChanged(newIndex);
+            }
+        }
+    }
+
     public void play(ArrayList<SongAdapter.Song> list, int index) {
         this.playlist = list;
         this.playingIndex = index;
@@ -209,15 +243,10 @@ public class MusicService extends Service {
         }
     }
 
-    /**
-     * @param auto true nếu gọi tự động khi hết bài (respect loop/random)
-     *             false nếu user bấm Next (random sẽ chọn bài khác, không lặp lại)
-     */
     private void playNext(boolean auto) {
         if (playlist.isEmpty()) return;
         int nextIdx;
         if (isRandom) {
-            // Random luôn chọn bài KHÁC bài hiện tại (nếu có >= 2 bài)
             if (playlist.size() > 1) {
                 do {
                     nextIdx = random.nextInt(playlist.size());
@@ -245,7 +274,6 @@ public class MusicService extends Service {
     }
 
     public void next() {
-        // User bấm Next → chọn bài khác bài hiện tại nếu random
         playNext(false);
     }
 
