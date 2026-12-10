@@ -130,18 +130,30 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
 
         // Cột phải: xoá bài
         playlistAdapter = new PlaylistAdapter(this, playlist, position -> {
+            // Kiểm tra xem bài sắp xoá có đang phát không
+            boolean isPlayingRemoved = (musicService != null && position == musicService.getPlayingIndex());
+
+            // Xoá khỏi list
             playlist.remove(position);
             playlistAdapter.notifyDataSetChanged();
             updatePlaylistHeader();
-            if (musicService != null && position == musicService.getPlayingIndex()) {
-                musicService.stop();
-            }
             refreshAllSongsAddedState();
             saveData();
+
+            // Đồng bộ với service
+            if (musicService != null) {
+                if (isPlayingRemoved) {
+                    // Bài đang phát bị xoá → dừng luôn
+                    musicService.stop();
+                } else {
+                    // Không phải bài đang phát → cập nhật lại playlist để đồng bộ index
+                    musicService.updatePlaylist(playlist);
+                }
+            }
         });
         lvPlaylist.setAdapter(playlistAdapter);
 
-        // Click vào bất kỳ đâu trong item (trừ nút xoá) → phát bài đó
+        // Click vào item → phát bài đó
         lvPlaylist.setOnItemClickListener((parent, view, position, id) -> {
             if (musicService != null) {
                 musicService.play(playlist, position);
@@ -511,40 +523,4 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED;
         } else {
-            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
-        }
-    }
-
-    private void askPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_MEDIA_AUDIO}, PERM_REQ);
-        } else {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, PERM_REQ);
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null) {
-            Uri uri = data.getData();
-            if (uri == null) return;
-            String name = uri.getLastPathSegment();
-            SongAdapter.Song s = new SongAdapter.Song(name, uri, 0);
-            playlist.add(s);
-            playlistAdapter.notifyDataSetChanged();
-            updatePlaylistHeader();
-            refreshAllSongsAddedState();
-            saveData();
-            if (musicService != null) musicService.play(playlist, playlist.size() - 1);
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (isBound) unbindService(connection);
-        handler.removeCallbacksAndMessages(null);
-        stopTimer();
-    }
-}
+            return ContextCompat.checkSelf
