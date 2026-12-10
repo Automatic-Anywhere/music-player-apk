@@ -114,7 +114,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         lvAllSongs = findViewById(R.id.lvAllSongs);
         lvPlaylist = findViewById(R.id.lvPlaylist);
 
-        // --- ADAPTER CỘT TRÁI ---
+        // Cột trái: thêm bài
         allAdapter = new SongAllAdapter(this, allSongs, position -> {
             SongAdapter.Song s = allSongs.get(position);
             for (SongAdapter.Song p : playlist) {
@@ -128,7 +128,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         });
         lvAllSongs.setAdapter(allAdapter);
 
-        // --- ADAPTER CỘT PHẢI (có nút xoá) ---
+        // Cột phải: xoá bài
         playlistAdapter = new PlaylistAdapter(this, playlist, position -> {
             playlist.remove(position);
             playlistAdapter.notifyDataSetChanged();
@@ -141,21 +141,21 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         });
         lvPlaylist.setAdapter(playlistAdapter);
 
-        // --- CLICK VÀO BÀI HÁT TRONG DANH SÁCH PHÁT → PHÁT NGAY ---
+        // Click vào bất kỳ đâu trong item (trừ nút xoá) → phát bài đó
         lvPlaylist.setOnItemClickListener((parent, view, position, id) -> {
             if (musicService != null) {
                 musicService.play(playlist, position);
             }
         });
 
-        // --- LOAD DỮ LIỆU ĐÃ LƯU ---
+        // Load dữ liệu đã lưu
         loadData();
         updatePlaylistHeader();
         refreshAllSongsAddedState();
         allAdapter.notifyDataSetChanged();
         playlistAdapter.notifyDataSetChanged();
 
-        // --- ANIMATION ---
+        // Animation
         discAnimator = ObjectAnimator.ofFloat(ivDisc, "rotation", 0f, 360f);
         discAnimator.setDuration(10000);
         discAnimator.setRepeatCount(ValueAnimator.INFINITE);
@@ -179,7 +179,7 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         askPermissions();
         checkNotificationPermission();
 
-        // --- NÚT BẤM ---
+        // Nút bấm
         btnPick.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.setType("audio/*");
@@ -249,7 +249,6 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
     }
 
-    // === LƯU / TẢI DỮ LIỆU ===
     private void saveData() {
         SharedPreferences prefs = getSharedPreferences("MusicApp", MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
@@ -399,7 +398,6 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         return String.format(Locale.getDefault(), "%d:%02d", sec / 60, sec % 60);
     }
 
-    // === HẸN GIỜ ===
     private void showCustomTimerDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         View view = getLayoutInflater().inflate(R.layout.dialog_timer, null);
@@ -471,7 +469,6 @@ public class MainActivity extends AppCompatActivity implements MusicService.Call
         btnTimer.setTextColor(ContextCompat.getColor(this, R.color.accent_light));
     }
 
-    // === QUÉT NHẠC ===
     private void scanSongs() {
         if (!hasPermission()) { askPermissions(); return; }
         allSongs.clear();
