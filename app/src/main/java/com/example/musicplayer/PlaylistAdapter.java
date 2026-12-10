@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
-import android.widget.Button;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -45,7 +44,8 @@ public class PlaylistAdapter extends BaseAdapter {
         TextView tvIndex = convertView.findViewById(R.id.tvIndex);
         TextView tvTitle = convertView.findViewById(R.id.tvTitle);
         TextView tvSub = convertView.findViewById(R.id.tvSub);
-        Button btnRemove = convertView.findViewById(R.id.btnRemove);
+        // btnRemove giờ là TextView
+        TextView btnRemove = convertView.findViewById(R.id.btnRemove);
 
         SongAdapter.Song s = data.get(position);
         tvIndex.setText(String.valueOf(position + 1));
@@ -62,7 +62,10 @@ public class PlaylistAdapter extends BaseAdapter {
             tvSub.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
             tvIndex.setTextColor(ctx.getResources().getColor(R.color.accent_light));
         }
+
+        // Click vào nút xoá → gọi listener, KHÔNG chặn click vào item
         btnRemove.setOnClickListener(v -> listener.onRemove(position));
+
         return convertView;
     }
 
